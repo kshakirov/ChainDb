@@ -106,7 +106,10 @@
 	 ]
     (unless ( =  
 	      (c-kevent kq (ftype-pointer-address  kev-ptr) 1 0 0 0) 0)
-	      (error 'kevent "failed"))
+      (error 'kevent "failed"))
+    (unless  ( =      (c-kevent kq 0 0 (ftype-pointer-address  kev-ptr)  1 0)  1)
+      (error 'kevent-wake "failed")
+      )
       
     (assert (> kq -1))
     (assert (> listen -1))
