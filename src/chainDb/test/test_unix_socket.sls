@@ -7,7 +7,7 @@
 (define AF_UNIX 1)
 (define SOCK_STREAM 1)
 ;;( define c-memcpy
- ;;  (foreign-procedure "memcpy" (void* u8* size_t) void*))
+;;  (foreign-procedure "memcpy" (void* u8* size_t) void*))
 (define c-socket
   (foreign-procedure "socket"( int int int) int))
 
@@ -51,16 +51,16 @@
 
 (define (create-kevent-ptr  fd)
   (let [(kevent-ptr (make-ftype-pointer kevent
-		      (foreign-alloc (ftype-sizeof kevent))) )]
-  (ftype-set! kevent (ident) kevent-ptr fd)
-  (ftype-set! kevent (filter) kevent-ptr -1)          ; EVFILT_READ
-  (ftype-set! kevent (flags)  kevent-ptr 1)           ; EV_ADD
-  (ftype-set! kevent (fflags) kevent-ptr 0)
-  (ftype-set! kevent (data)   kevent-ptr 0)
-  (ftype-set! kevent (udata)  kevent-ptr 0)
-  
-  kevent-ptr))
-  
+					(foreign-alloc (ftype-sizeof kevent))) )]
+    (ftype-set! kevent (ident) kevent-ptr fd)
+    (ftype-set! kevent (filter) kevent-ptr -1)          ; EVFILT_READ
+    (ftype-set! kevent (flags)  kevent-ptr 1)           ; EV_ADD
+    (ftype-set! kevent (fflags) kevent-ptr 0)
+    (ftype-set! kevent (data)   kevent-ptr 0)
+    (ftype-set! kevent (udata)  kevent-ptr 0)
+    
+    kevent-ptr))
+
 
 (define-ftype sockaddr-un*
   (* sockaddr-un))
@@ -70,10 +70,10 @@
 		      (foreign-alloc (ftype-sizeof sockaddr-un))))
 
 (define (create-sockaddr-un path path-len)
-    ( ftype-set! sockaddr-un (sun_len) addr-ptr (ftype-sizeof sockaddr-un))
+  ( ftype-set! sockaddr-un (sun_len) addr-ptr (ftype-sizeof sockaddr-un))
   (ftype-set! sockaddr-un (sun_family) addr-ptr AF_UNIX)
   (c-memcpy (+ (ftype-pointer-address  addr-ptr) 2) path path-len)
- 
+  
   )
 
 (define socket-path "/tmp/my_sock.sock")
@@ -83,7 +83,8 @@
 (define c-kqueue
   (foreign-procedure "kqueue" () int))
 
-
+(define c-accept
+  (foreign-procedure "accept" (int void* void*) int))
 
 
 
@@ -110,11 +111,19 @@
     (unless  ( =      (c-kevent kq 0 0 (ftype-pointer-address  kev-ptr)  1 0)  1)
       (error 'kevent-wake "failed")
       )
-      
-    (assert (> kq -1))
-    (assert (> listen -1))
-    (assert (> s -1))
-    (assert (>= (ftype-ref kevent (ident) kev-ptr ) 0))
-    ) 
-  )
+    (let* [
+
+	   (fd (c-accept s 0 0))
+	   (client-ptr (create-kevent-ptr fd))
+	   ( read-on-accept  (c-kevent kq (ftype-pointer-address  client-ptr) 1 0 0 0) )
+	   (wait-for-accept (c-kevent kq 0 0 (ftype-pointer-address  client-ptr)  1 0))
+	   ]
+      (assert (>= fd 0))
+      (assert (>= read-on-accept 0))
+      (assert (> kq -1))
+      (assert (> listen -1))
+      (assert (> s -1))
+      (assert (>= (ftype-ref kevent (ident) kev-ptr ) 0))
+      ) 
+    ))
 
