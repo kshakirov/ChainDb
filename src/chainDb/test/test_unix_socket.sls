@@ -86,6 +86,8 @@
 (define c-accept
   (foreign-procedure "accept" (int void* void*) int))
 
+(define c-read 
+  (foreign-procedure "read" (int u8* size_t) integer-64))
 
 
 (let*
@@ -117,8 +119,13 @@
 	   (client-ptr (create-kevent-ptr fd))
 	   ( read-on-accept  (c-kevent kq (ftype-pointer-address  client-ptr) 1 0 0 0) )
 	   (wait-for-accept (c-kevent kq 0 0 (ftype-pointer-address  client-ptr)  1 0))
-	   ]
+	   (buf (make-bytevector 4 0))
+	   (rb (c-read fd buf 4))
+	    ]
+	   
       (assert (>= fd 0))
+      (assert (= (ftype-ref  kevent  (ident) client-ptr) fd))
+      (display (bytevector-s8-ref buf 0))
       (assert (>= read-on-accept 0))
       (assert (> kq -1))
       (assert (> listen -1))
