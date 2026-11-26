@@ -22,22 +22,32 @@
   {
     "path": "markdown/Home-EN.md",
     "title": "Home-EN",
-    "content": "# ChainDB Wiki\n\n[Русский](Home-RU)\n\n- [Architecture](Architecture)\n- [Engineering Decisions](Engineering-Decisions)\n- [Research](Research)\n"
+    "content": "# ChainDB Wiki\n\n[Русский](Home-RU)\n\n- [Architecture](Architecture)\n- [Engineering Decisions](Engineering-Decisions)\n- [Research](Research)\n- [Reference](Reference)\n"
   },
   {
     "path": "markdown/Home-RU.md",
     "title": "Home-RU",
-    "content": "# Wiki ChainDB\n\n[English](Home-EN)\n\n- [Архитектура](Architecture-RU)\n- [Инженерные решения](Engineering-Decisions-RU)\n- [Исследования](Research-RU)\n"
+    "content": "# Wiki ChainDB\n\n[English](Home-EN)\n\n- [Архитектура](Architecture-RU)\n- [Инженерные решения](Engineering-Decisions-RU)\n- [Исследования](Research-RU)\n- [Справка](Reference-RU)\n"
   },
   {
     "path": "markdown/Home.md",
     "title": "Home",
-    "content": "# ChainDB\n\n[English](Home-EN) · [Русский](Home-RU)\n\n* [[PIPES | pipes]]\n* [[Термины ChainDb | Terminology]]\n"
+    "content": "# ChainDB\n\n[English](Home-EN) · [Русский](Home-RU)\n\nChainDB — экспериментальная in-memory база данных и кооперативный рантайм на Chez Scheme.\n\nChainDB is an experimental in-memory database and cooperative runtime built in Chez Scheme.\n\n- [Архитектура](Architecture-RU) / [Architecture](Architecture) — как устроена система / how the system is built.\n- [Инженерные решения](Engineering-Decisions-RU) / [Engineering Decisions](Engineering-Decisions) — что решили и почему / what we decided and why.\n- [Исследования](Research-RU) / [Research](Research) — гипотезы и эксперименты / hypotheses and experiments.\n\n[Справка](Reference-RU) · [Reference](Reference)\n"
   },
   {
     "path": "markdown/Mmap-Arena-Radix-Storage.md",
     "title": "Mmap-Arena-Radix-Storage",
     "content": "# ChainDB: mmap Arena + Radix Storage\n\n> Исторический проектный черновик. Не является описанием текущей реализации.\n\n## Решение\n\nСледующий физический слой ChainDB строим не поверх Scheme `hashtable`, records или heap `bytevector`.\n\nОснова:\n\n```text\nChez Scheme\n    ↓ FFI\nmmap\n    ↓\nraw memory region\n    ↓\nArena\n    ├── fixed-size cells\n    └── byte/payload pool\n```\n\nChez Scheme управляет машиной, но основное состояние базы находится **вне Scheme heap**.\n\n## Адресация\n\nВнутри Arena не храним абсолютные C pointers.\n\nВсе связи представлены относительными offset/index:\n\n```text\naddress = arena_base + offset\n```\n\nЭто позволяет:\n\n- не создавать Scheme-объекты для каждого элемента базы;\n- не отдавать структуру базы под управление GC;\n- сохранить relocatable memory image;\n- позже естественно перейти к file-backed `mmap`.\n\n## Первый индекс — Radix Tree\n\nKV-storage переводим с hash table на radix tree.\n\nПричина: ключ ChainDB уже является последовательностью байтов, а будущему Graph layer необходима естественная prefix-навигация.\n\nКонцептуально:\n\n```text\nraw key bytes\n     ↓\nRadix Tree\n     ↓\nArenaRef / offset\n     ↓\npayload\n```\n\nRadix также размещается непосредственно в mmap Arena.\n\n## Минимальная физическая модель\n\nПока не фиксируем окончательный размер и layout ячейки.\n\nНам принципиально нужны только:\n\n```text\nNodeRef = integer offset\nNULL    = reserved offset\n\nRadixCell\n    tag\n    prefix_ref\n    value_ref\n    first_child\n    next_sibling\n```\n\nПеременные данные находятся в byte pool:\n\n```text\n[len][raw bytes...]\n```\n\nТочный размер полей выбираем после первого работающего эксперимента.\n\n## Первый эксперимент\n\nGraph пока не реализуем.\n\nСначала доказываем физический механизм:\n\n```text\nmmap\n ↓\nArena allocator\n ↓\nRadix cells\n ↓\nPUT raw bytes\n ↓\nprefix traversal / split\n ↓\nGET raw bytes\n```\n\nПосле того как работают exact lookup и prefix traversal, начинаем укладывать поверх этого Graph model.\n\n## Принцип\n\nНе строим временную версию radix на Scheme records с последующим переписыванием.\n\nПервый radix сразу является машиной над mmap Arena:\n\n> **Scheme задаёт алгоритм и управление; mmap Arena хранит физическое состояние ChainDB.**\n"
+  },
+  {
+    "path": "markdown/Reference-RU.md",
+    "title": "Reference-RU",
+    "content": "# Справка\n\n[English](Reference)\n\n- [Термины ChainDB](Terminology)\n- [Каналы (pipes)](pipes)\n"
+  },
+  {
+    "path": "markdown/Reference.md",
+    "title": "Reference",
+    "content": "# Reference\n\n[Русский](Reference-RU)\n\n- [ChainDB terminology (Russian)](Terminology)\n- [Pipes](pipes)\n"
   },
   {
     "path": "markdown/Research-RU.md",
@@ -57,7 +67,7 @@
   {
     "path": "markdown/_Sidebar.md",
     "title": "_Sidebar",
-    "content": "[English contents](Home-EN) · [Русское оглавление](Home-RU)\n\n- Architecture: [EN](Architecture) · [RU](Architecture-RU)\n- Engineering Decisions: [EN](Engineering-Decisions) · [RU](Engineering-Decisions-RU)\n- Research: [EN](Research) · [RU](Research-RU)\n"
+    "content": "[ChainDB](Home) · [EN](Home-EN) · [RU](Home-RU)\n\n- Architecture: [EN](Architecture) · [RU](Architecture-RU)\n- Engineering Decisions: [EN](Engineering-Decisions) · [RU](Engineering-Decisions-RU)\n- Research: [EN](Research) · [RU](Research-RU)\n- Reference: [EN](Reference) · [RU](Reference-RU)\n"
   },
   {
     "path": "markdown/pipes.md",
