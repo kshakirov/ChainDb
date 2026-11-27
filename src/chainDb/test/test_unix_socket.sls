@@ -88,8 +88,12 @@
 
 (define c-read 
   (foreign-procedure "read" (int u8* size_t) integer-64))
+(define *ready-queue* '())
 
-
+(define (fake-process-queue);; it will be a clojure anyway
+  (display "fake full processed ")
+  'done
+  )
 (let*
     [
      (s  (c-socket AF_UNIX SOCK_STREAM SOCKET_PROTOCOL_DEFAULT))
@@ -131,6 +135,14 @@
       (assert (> listen -1))
       (assert (> s -1))
       (assert (>= (ftype-ref kevent (ident) kev-ptr ) 0))
+      (let loop [ (n 0) ] ;; temporally limited
+	(if (null? *ready-queue*)
+	    (display "\nnothing to do\n")
+	    (fake-process-queue))
+	(if (= n 10 )
+	    (display "done\n")
+	    (loop (+ n 1))))
+	)
       ) 
-    ))
+    )
 
