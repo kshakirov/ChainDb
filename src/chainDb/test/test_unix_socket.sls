@@ -141,6 +141,17 @@
 	(unless  ( =      (c-kevent kq 0 0 (ftype-pointer-address  kev-ptr)  1 0)  1) ;;changed to 0 
 	  (error 'kevent-wake "failed")
 	  )
+	   (let* [
+
+	  (fd (c-accept s 0 0))
+	  (client-ptr (create-kevent-ptr fd))
+	   ( read-on-accept  (c-kevent kq (ftype-pointer-address  client-ptr) 1 0 0 0) )
+	  (wait-for-accept (c-kevent kq 0 0 (ftype-pointer-address  client-ptr)  1 0))
+	  (buf (make-bytevector 4 0))
+	  (rb (c-read fd buf 4))
+	  ]
+	      (assert (>= fd 0))
+	     )
 
 	
 	(if (= n 10 )
