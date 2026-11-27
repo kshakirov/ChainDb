@@ -14,4 +14,8 @@ Accepted does not mean implemented.
 
 Wiki ID 0006 is assigned to Starvation Protection; its original remains numbered 0004. The [0002 architectural journal](https://github.com/kshakirov/ChainDb/blob/dev-2/docs/adr/0002-architectural-journal.tex) is tracked separately.
 
-Unified event loop and kqueue/epoll portability are topics for future ADRs. New ADRs include status, context, decision, consequences and limitations. Update both languages in one commit.
+| Wiki ID | Draft ADR | Status |
+| --- | --- | --- |
+| 0007 | [Unified Event Loop and Cooperative Execution](ADR-0007-Unified-Event-Loop) | Draft |
+
+New ADRs include status, context, decision, consequences and limitations. Update both languages in one commit.
