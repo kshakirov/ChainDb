@@ -103,6 +103,10 @@
 (define *dispatcher-continuation* #f)
 (define (dispatcher-abort)
   (*dispatcher-continuation* #t))
+(define (copy-cmd-only buf rb)
+  (let ((out (make-bytevector rb 0)))
+    (bytevector-copy! buf 0 out 0 rb)
+    out))
 (let*
     [
      (s  (c-socket AF_UNIX SOCK_STREAM SOCKET_PROTOCOL_DEFAULT))
@@ -173,13 +177,17 @@
 	  (client-ptr (create-kevent-ptr fd))
 	   ( read-on-accept  (c-kevent kq (ftype-pointer-address  client-ptr) 1 0 0 0) )
 	  (wait-for-accept (c-kevent kq 0 0 (ftype-pointer-address  client-ptr)  1 0))
-	  (buf (make-bytevector 4 0))
-	  (rb (c-read fd buf 4))
+	  (buf (make-bytevector 64 0))
+	  (rb (c-read fd buf 64))
 	  (response (string->bytevector "pong" (native-transcoder)))
+	  (yield-lambda (lambda (x) (format #t"~n Result is ~a ~n" x)))
+
 	  ]
 	     (assert (>= fd 0))
-	     (display "rc")
+	     (display (bytevector->string buf (native-transcoder)))
+	     
 	     (set! *ready-queue* (append *ready-queue* (list (fake-process-task n))))
+	     (set! *ready-queue* (append *ready-queue* (list (run-cmd (copy-cmd-only buf  rb) yield-lambda))))
 	     
 	     (c-write fd response (bytevector-length response))
 	     (c-close fd)
