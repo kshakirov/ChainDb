@@ -146,7 +146,6 @@
      ;; (assert (> listen -1))
      ;; (assert (> s -1))
 	;; (assert (>= (ftype-ref kevent (ident) kev-ptr ) 0))
-	(set! *ready-queue* (append *ready-queue* (list (fake-process-task 0))))
       (let loop [ (n 0) ] ;; temporally limited
 	(if (null? *ready-queue*)
 	    (display "\nnothing to do\n")
@@ -155,12 +154,16 @@
 		(set! *dispatcher-continuation* k-dispatcher)
              
 		;; Извлекаем первую задачу (FIFO)
-		(let ((next-task (car *ready-queue*)))
+		(let* (
+		       (next-task (car *ready-queue*))
+		       (response (next-task))
+		       )
 		  (set! *ready-queue* (cdr *ready-queue*))
                
 		  (display "\n[DISPATCHER] Начинаю такт выполнения следующей задачи...\n")
 		  ;; Запускаем задачу
-		  (next-task)
+		  (when (bytevector? response)
+		  (format #t"~n task returned ~s ~n" (bytevector->string response (native-transcoder))))
                
 		  ;; Если задача дошла до конца и не сделала abort/yield — выкидываем её из ядра
 		  (display "[DISPATCHER] Задача успешно завершилась и стерта из памяти.\n")
@@ -185,8 +188,7 @@
 	  ]
 	     (assert (>= fd 0))
 	     (display (bytevector->string buf (native-transcoder)))
-	     
-	     (set! *ready-queue* (append *ready-queue* (list (fake-process-task n))))
+
 	     (set! *ready-queue* (append *ready-queue* (list (run-cmd (copy-cmd-only buf  rb) yield-lambda))))
 	     
 	     (c-write fd response (bytevector-length response))
