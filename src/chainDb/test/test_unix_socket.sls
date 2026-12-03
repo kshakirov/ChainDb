@@ -1,4 +1,5 @@
 (import (chezscheme)
+	(chainDb commands)
 	(chainDb arena))
 
 
@@ -89,11 +90,19 @@
 (define c-read 
   (foreign-procedure "read" (int u8* size_t) integer-64))
 (define *ready-queue* '())
-
-(define (fake-process-queue);; it will be a clojure anyway
-  (display "fake full processed ")
-  'done
+(define c-write
+  (foreign-procedure "write" (int u8* size_t) integer-64))
+(define c-close
+  (foreign-procedure "close" (int) int)
   )
+(define (fake-process-task n);; it will be a clojure anyway
+  (lambda() 
+    (display (string-append "fake full processed:   "  (number->string n) " times " ))
+  'done)
+  )
+(define *dispatcher-continuation* #f)
+(define (dispatcher-abort)
+  (*dispatcher-continuation* #t))
 (let*
     [
      (s  (c-socket AF_UNIX SOCK_STREAM SOCKET_PROTOCOL_DEFAULT))
@@ -132,12 +141,29 @@
      ;; (assert (> kq -1))
      ;; (assert (> listen -1))
      ;; (assert (> s -1))
-     ;; (assert (>= (ftype-ref kevent (ident) kev-ptr ) 0))
+	;; (assert (>= (ftype-ref kevent (ident) kev-ptr ) 0))
+	(set! *ready-queue* (append *ready-queue* (list (fake-process-task 0))))
       (let loop [ (n 0) ] ;; temporally limited
 	(if (null? *ready-queue*)
 	    (display "\nnothing to do\n")
-	    (fake-process-queue))
-
+	     (call/cc
+              (lambda (k-dispatcher)
+		(set! *dispatcher-continuation* k-dispatcher)
+             
+		;; Извлекаем первую задачу (FIFO)
+		(let ((next-task (car *ready-queue*)))
+		  (set! *ready-queue* (cdr *ready-queue*))
+               
+		  (display "\n[DISPATCHER] Начинаю такт выполнения следующей задачи...\n")
+		  ;; Запускаем задачу
+		  (next-task)
+               
+		  ;; Если задача дошла до конца и не сделала abort/yield — выкидываем её из ядра
+		  (display "[DISPATCHER] Задача успешно завершилась и стерта из памяти.\n")
+		  (dispatcher-abort)))))
+	     
+	     
+	
 	(unless  ( =      (c-kevent kq 0 0 (ftype-pointer-address  kev-ptr)  1 0)  1) ;;changed to 0 
 	  (error 'kevent-wake "failed")
 	  )
@@ -149,8 +175,14 @@
 	  (wait-for-accept (c-kevent kq 0 0 (ftype-pointer-address  client-ptr)  1 0))
 	  (buf (make-bytevector 4 0))
 	  (rb (c-read fd buf 4))
+	  (response (string->bytevector "pong" (native-transcoder)))
 	  ]
-	      (assert (>= fd 0))
+	     (assert (>= fd 0))
+	     (display "rc")
+	     (set! *ready-queue* (append *ready-queue* (list (fake-process-task n))))
+	     
+	     (c-write fd response (bytevector-length response))
+	     (c-close fd)
 	     )
 
 	
