@@ -121,12 +121,13 @@
   (let* [
 	 (listen (c-listen s 64))
 	 (kq (c-kqueue ))
-	 (kev-ptr (create-kevent-ptr s))
+	 (change-ptr (create-kevent-ptr s))
+	 (event-ptr (create-kevent-ptr s))
 
 	 ]
 
     	(unless ( =  
-		  (c-kevent kq (ftype-pointer-address  kev-ptr) 1 0 0 0) 0)
+		  (c-kevent kq (ftype-pointer-address  change-ptr) 1 0 0 0) 0)
 	  (error 'kevent "failed"))
    ;; (let* [
 
@@ -145,7 +146,7 @@
      ;; (assert (> kq -1))
      ;; (assert (> listen -1))
      ;; (assert (> s -1))
-	;; (assert (>= (ftype-ref kevent (ident) kev-ptr ) 0))
+	;; (assert (>= (ftype-ref kevent (ident) change-ptr ) 0))
       (let loop [ (n 0) ] ;; temporally limited
 	(if (null? *ready-queue*)
 	    (display "\nnothing to do\n")
@@ -156,9 +157,10 @@
 		;; Извлекаем первую задачу (FIFO)
 		(let* (
 		       (next-task (car *ready-queue*))
+		       (ignored (set! *ready-queue* (cdr *ready-queue*)))
 		       (response (next-task))
 		       )
-		  (set! *ready-queue* (cdr *ready-queue*))
+	
                
 		  (display "\n[DISPATCHER] Начинаю такт выполнения следующей задачи...\n")
 		  ;; Запускаем задачу
@@ -171,7 +173,7 @@
 	     
 	     
 	
-	(unless  ( =      (c-kevent kq 0 0 (ftype-pointer-address  kev-ptr)  1 0)  1) ;;changed to 0 
+	(unless  ( =      (c-kevent kq 0 0 (ftype-pointer-address  event-ptr)  1 0)  1) ;;changed to 0 
 	  (error 'kevent-wake "failed")
 	  )
 	   (let* [
