@@ -100,6 +100,35 @@
     (display (string-append "fake full processed:   "  (number->string n) " times " ))
   'done)
   )
+(define (accept-client s kq)
+  (	let* [
+	     (fd (c-accept s 0 0))
+	     (client-ptr (create-kevent-ptr fd))
+	     ]
+    (c-kevent kq (ftype-pointer-address  client-ptr) 1 0 0 0)
+    )
+  )
+	     
+
+
+(define (read-client-fd fd)
+  (let* [
+	(buf (make-bytevector 64 0))
+	(rb (c-read fd buf 64))
+	(response (string->bytevector "pong" (native-transcoder)))
+	(yield-lambda (lambda (x) (format #t"~n Result is ~a ~n" x)))
+
+	]
+    	     (assert (>= fd 0))
+	     (display (bytevector->string buf (native-transcoder)))
+
+	     (set! *ready-queue* (append *ready-queue* (list (run-cmd (copy-cmd-only buf  rb) yield-lambda))))
+	     
+	     (c-write fd response (bytevector-length response))
+	     (c-close fd)
+	     )
+)
+
 (define *dispatcher-continuation* #f)
 (define (dispatcher-abort)
   (*dispatcher-continuation* #t))
@@ -177,24 +206,28 @@
 	  (error 'kevent-wake "failed")
 	  )
 	   (let* [
-
-	  (fd (c-accept s 0 0))
-	  (client-ptr (create-kevent-ptr fd))
-	   ( read-on-accept  (c-kevent kq (ftype-pointer-address  client-ptr) 1 0 0 0) )
-	  (wait-for-accept (c-kevent kq 0 0 (ftype-pointer-address  client-ptr)  1 0))
-	  (buf (make-bytevector 64 0))
-	  (rb (c-read fd buf 64))
-	  (response (string->bytevector "pong" (native-transcoder)))
-	  (yield-lambda (lambda (x) (format #t"~n Result is ~a ~n" x)))
+		  (fd ( ftype-ref kevent (ident) event-ptr))
+;;	  (fd (c-accept s 0 0))
+;;	  (client-ptr (create-kevent-ptr fd))
+;;	  ( read-on-accept  (c-kevent kq (ftype-pointer-address  client-ptr) 1 0 0 0) )
+	  ;;(wait-for-accept (c-kevent kq 0 0 (ftype-pointer-address  client-ptr)  1 0))
+	  ;; (buf (make-bytevector 64 0))
+	  ;; (rb (c-read fd buf 64))
+	  ;; (response (string->bytevector "pong" (native-transcoder)))
+	  ;; (yield-lambda (lambda (x) (format #t"~n Result is ~a ~n" x)))
 
 	  ]
-	     (assert (>= fd 0))
-	     (display (bytevector->string buf (native-transcoder)))
+	     (if (= s  fd)
+		 (accept-client fd kq)
+		 (read-client-fd fd)
+	       )
+	     ;; (assert (>= fd 0))
+	     ;; (display (bytevector->string buf (native-transcoder)))
 
-	     (set! *ready-queue* (append *ready-queue* (list (run-cmd (copy-cmd-only buf  rb) yield-lambda))))
+	     ;; (set! *ready-queue* (append *ready-queue* (list (run-cmd (copy-cmd-only buf  rb) yield-lambda))))
 	     
-	     (c-write fd response (bytevector-length response))
-	     (c-close fd)
+	     ;; (c-write fd response (bytevector-length response))
+	     ;; (c-close fd)
 	     )
 
 	
@@ -204,4 +237,5 @@
 	
       ) 
     )
+
 
