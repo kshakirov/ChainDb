@@ -32,6 +32,12 @@ Database tasks enter the ready queue and execute cooperatively. Their results ar
 
 Use kqueue on macOS and epoll on Linux. Dispatcher logic is independent of the readiness backend.
 
+### Current macOS prototype
+
+- Registration: pass a structure containing the `fd` and `EVFILT_READ` to `kevent`. Register the listening socket at startup and each client socket after `accept`.
+- Waiting: a separate `kevent` call waits on the whole `kqueue` and writes one event into a separate output buffer. Dispatch by `ident`: listening `fd` → `accept`, client `fd` → `read`.
+- The received command becomes a queued task. In the tested path, the task executes `PUT`, sends a test `pong`, and closes the connection. Waiting is still blocking; partial reads and write readiness are not implemented yet.
+
 ## Consequences and Limitations
 
 - One event loop and one ready queue interleave I/O and database work.
