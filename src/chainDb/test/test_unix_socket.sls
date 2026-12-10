@@ -111,6 +111,14 @@
 	     
 
 
+(define (temp-wrapper  fd fn response)
+  (lambda()
+     (fn)
+     (c-write fd response (bytevector-length response))
+     (c-close fd)
+     )
+  )
+
 (define (read-client-fd fd)
   (let* [
 	(buf (make-bytevector 64 0))
@@ -122,10 +130,12 @@
     	     (assert (>= fd 0))
 	     (display (bytevector->string buf (native-transcoder)))
 
-	     (set! *ready-queue* (append *ready-queue* (list (run-cmd (copy-cmd-only buf  rb) yield-lambda))))
-	     
-	     (c-write fd response (bytevector-length response))
-	     (c-close fd)
+	     (set! *ready-queue* (append *ready-queue* (list
+							(temp-wrapper fd (run-cmd (copy-cmd-only buf  rb) yield-lambda) response)
+							)
+					 )
+		   )
+
 	     )
 )
 
