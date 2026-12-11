@@ -38,6 +38,10 @@ Use kqueue on macOS and epoll on Linux. Dispatcher logic is independent of the r
 - Waiting: a separate `kevent` call waits on the whole `kqueue` and writes one event into a separate output buffer. Dispatch by `ident`: listening `fd` → `accept`, client `fd` → `read`.
 - The received command becomes a queued task. In the tested path, the task executes `PUT`, sends a test `pong`, and closes the connection. Waiting is still blocking; partial reads and write readiness are not implemented yet.
 
+### Graph workload for the prototype
+
+A radix prefix scan finds the matching subtree even when the prefix ends inside a compressed segment. DFS visits the matched node and its descendants without visiting the subtree root's siblings. Scanning the `OUT` tag yields one edge value at a time; the test task counts them and periodically calls `async-yield`.
+
 ## Consequences and Limitations
 
 - One event loop and one ready queue interleave I/O and database work.
