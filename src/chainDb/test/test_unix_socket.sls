@@ -138,6 +138,20 @@
 
 	     )
 )
+  (define (spawn task-thunk)
+    (set! *ready-queue* (append *ready-queue* (list task-thunk))))
+
+  ;; Аварийный выход из текущей задачи обратно в цикл диспетчера
+  ;; Кооперативная уступка дороги (Квантование времени)
+  (define (async-yield task-name)
+    (call/cc
+     (lambda (k-task)
+       (display (string-append "   [YIELD] Задача <" task-name "> уступает дорогу. Сохраняем стек и уходим в хвост...\n"))
+       ;; Упаковываем снимок стека в лямбду и кладем в конец очереди
+       (spawn (lambda () (k-task #t)))
+       ;; Выпрыгиваем в диспетчер
+       (dispatcher-abort))))
+
 
 (define *dispatcher-continuation* #f)
 (define (dispatcher-abort)
