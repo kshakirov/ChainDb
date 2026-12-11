@@ -132,7 +132,6 @@
          (value-len (bytevector-length value-vector))
 
          ]
-      (display "Adding  Node \n")
       (ftype-set! arena-node (prefix_off) node data-offset)
       (ftype-set! arena-node (prefix_len) node prefix-len)
       (ftype-set! arena-node (value_off) node value-offset)
@@ -158,7 +157,6 @@
          ]
       (if (= 0 first-child) (begin
                             (let [(new-node-idx (create-node arena-base segment-vector value-vector))]
-                              (display "added")
                               (ftype-set! arena-node (first_child_idx) root  new-node-idx)
                               new-node-idx
                               ))
@@ -228,7 +226,6 @@
          (value-len (bytevector-length value-vector))
 
          ]
-      (display "Updating value \n")
       (ftype-set! arena-node (value_off) node value-offset)
       (ftype-set! arena-node (value_len) node value-len)
       (ftype-set! arena-node (flags) node 1)
@@ -360,7 +357,6 @@
     (let loop( (i 0) )
       (if (= i prefix-len) #t
         (begin
-          (display "")
           (if (= (foreign-ref 'unsigned-8  (+ arena-base prefix-off i ) 0) (bytevector-u8-ref key (+ key-position i)) ) (loop (+ 1 i))
               #f  )
 
@@ -466,7 +462,6 @@
    (define resume #f)
    (define done #f)
    (define (yield x)
-     (display "YIELD-IN\n")
      (call/cc (lambda (k) (set! resume k) (return x))))
    (lambda ()
      (if done

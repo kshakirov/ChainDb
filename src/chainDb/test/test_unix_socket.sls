@@ -1,6 +1,7 @@
 (import (chezscheme)
 	(chainDb commands)
-	(chainDb arena))
+	(chainDb arena)
+	(chainDb test graph-workload))
 
 
 ;;(load-shared-object #f)
@@ -127,6 +128,7 @@
 	(yield-lambda (lambda (x) (format #t"~n Result is ~a ~n" x)))
 
 	]
+	     (format #t "~%[READ] fd=~s rb=~s~%" fd rb)
     	     (assert (>= fd 0))
 	     (display (bytevector->string buf (native-transcoder)))
 
@@ -160,6 +162,13 @@
   (let ((out (make-bytevector rb 0)))
     (bytevector-copy! buf 0 out 0 rb)
     out))
+
+(define graph-arena-size (* 32 1024 1024))
+(define graph-arena (create-arena graph-arena-size))
+(arena-init graph-arena graph-arena-size)
+(load-wiki-graph graph-arena "wiki-Vote-short.txt")
+(spawn (make-out-scan-task graph-arena 2 async-yield))
+
 (let*
     [
      (s  (c-socket AF_UNIX SOCK_STREAM SOCKET_PROTOCOL_DEFAULT))
