@@ -1,6 +1,6 @@
 (load-shared-object #f)
 (library (chainDb event-loop)
-  (export test-event-loop c-socket c-listen c-kevent create-kevent-ptr sockaddr-un*  create-sockaddr-un sockaddr-un addr-ptr kevent SOCKET_PROTOCOL_DEFAULT AF_UNIX SOCK_STREAM c-bind c-kqueue c-accept c-write c-close c-read)
+  (export test-event-loop c-socket c-listen c-kevent create-kevent-ptr sockaddr-un*  create-sockaddr-un sockaddr-un addr-ptr kevent SOCKET_PROTOCOL_DEFAULT AF_UNIX SOCK_STREAM c-bind c-kqueue c-accept c-write c-close c-read timespec timeout)
   (import (chezscheme))
   (define (test-event-loop)
     (display "test")) 
@@ -86,5 +86,16 @@
 (define c-close
   (foreign-procedure "close" (int) int)
   )
+(define-ftype timespec
+  (struct
+    (tv_sec long)
+    (tv_nsec long)))
+
+(define timeout
+  (make-ftype-pointer timespec
+    (foreign-alloc (ftype-sizeof timespec))))
+
 
   )
+
+

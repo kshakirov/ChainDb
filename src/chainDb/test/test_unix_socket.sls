@@ -47,18 +47,18 @@
     (if (> rb 0 )
 	(begin
 	  (assert (>= fd 0))
-    (display (bytevector->string buf (native-transcoder)))
-    (set! *ready-queue* (append *ready-queue* (list
-					       (temp-wrapper fd (run-cmd (copy-cmd-only buf  rb) yield-lambda) response)
-					       )
-				)
-	  )
+	  (display (bytevector->string buf (native-transcoder)))
+	  (set! *ready-queue* (append *ready-queue* (list
+						     (temp-wrapper fd (run-cmd (copy-cmd-only buf  rb) yield-lambda) response)
+						     )
+				      )
+		)
 
-    )
-    (begin
-      (display "rb = 0 we don't create the task")
-      )
-    ))
+	  )
+	(begin
+	  (display "rb = 0 we don't create the task")
+	  )
+	))
   )
 (define (spawn task-thunk)
   (set! *ready-queue* (append *ready-queue* (list task-thunk))))
@@ -87,9 +87,14 @@
 (define graph-arena-size (* 32 1024 1024))
 (define graph-arena (create-arena graph-arena-size))
 (arena-init graph-arena graph-arena-size)
-(load-wiki-graph graph-arena "wiki-Vote-short.txt")
-(spawn (make-out-scan-task graph-arena 2 async-yield))
+;;(load-wiki-graph graph-arena "wiki-Vote-short.txt")
+(define loaded
+  (load-wiki-graph graph-arena "wiki-Vote.txt"))
 
+(format #t "Loaded edges: ~a~n" loaded)
+(spawn (make-out-scan-task graph-arena 2 async-yield))
+(ftype-set! timespec (tv_sec) timeout 0)
+(ftype-set! timespec (tv_nsec) timeout 0)
 (let*
     [
      (s  (c-socket AF_UNIX SOCK_STREAM SOCKET_PROTOCOL_DEFAULT))
@@ -115,7 +120,8 @@
 
     (let loop [ (n 0) ] ;; temporally limited
       (if (null? *ready-queue*)
-	  (display "\nnothing to do\n")
+	  ;;(display "\nnothing to do\n")
+	  #f
 	  (call/cc
            (lambda (k-dispatcher)
 	     (set! *dispatcher-continuation* k-dispatcher)
@@ -124,12 +130,11 @@
 	     (let* (
 		    (next-task (car *ready-queue*))
 		    (ignored (set! *ready-queue* (cdr *ready-queue*)))
-		     (response (next-task))
+		    (started (display "\n[DISPATCHER] Начинаю такт выполнения следующей задачи...\n"))
+		    (response (next-task))
 		    ;;(response (string->bytevector "pong" (native-transcoder)))
 		    )
 	       
-               
-	       (display "\n[DISPATCHER] Начинаю такт выполнения следующей задачи...\n")
 	       ;; Запускаем задачу
 	       (when (bytevector? response)
 		 (format #t"~n task returned ~s ~n" (bytevector->string response (native-transcoder))))
@@ -138,24 +143,37 @@
 	       (display "[DISPATCHER] Задача успешно завершилась и стерта из памяти.\n")
 	       (dispatcher-abort)))))
       
-      
-      
-      (unless  ( =      (c-kevent kq 0 0 (ftype-pointer-address  event-ptr)  1 0)  1) ;;changed to 0 
-	(error 'kevent-wake "failed")
-	)
-      (let* [
-	     (fd ( ftype-ref kevent (ident) event-ptr))
 
-	     ]
-	(if (= s  fd)
-	    (accept-client fd kq)
-	    (read-client-fd fd)
-	    )
-	
-	)
+      (let ((rc (c-kevent kq 0 0
+			  (ftype-pointer-address event-ptr)
+			  1
+			  (ftype-pointer-address timeout))))
+	(cond
+	 ((< rc 0)
+	  (error 'kevent-wake "failed"))
+	 ((> rc 0)
+	  
+	  (let ((fd (ftype-ref kevent (ident) event-ptr)))
+	    (if (= s fd)
+		(accept-client fd kq)
+		(read-client-fd fd))))))
+      
+      ;; (unless  ( =      (c-kevent kq 0 0 (ftype-pointer-address  event-ptr)  1 0)  1) ;;changed to 0 
+      ;; 	(error 'kevent-wake "failed")
+      ;; 	)
+      ;; (let* [
+      ;; 	     (fd ( ftype-ref kevent (ident) event-ptr))
+
+      ;; 	     ]
+      ;; 	(if (= s  fd)
+      ;; 	    (accept-client fd kq)
+      ;; 	    (read-client-fd fd)
+      ;; 	    )
+      
+      ;; 	)
 
       
-      (if (= n 10 )
+      (if (= n 1000000 )
 	  (display "done\n")
 	  (loop (+ n 1))))
     
